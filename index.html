@@ -33,6 +33,8 @@
 <div class="drawer-backdrop" id="drawer-backdrop"></div><aside class="cart-drawer" id="cart-drawer" aria-label="سەبەتە"><div class="drawer-head"><h2>سەبەتەی کڕین</h2><button id="cart-close" class="icon-btn" aria-label="داخستن">✕</button></div><div id="cart-items" class="cart-items"></div><div class="cart-total"><span>کۆی گشتی</span><strong id="cart-total">0 د.ع</strong></div><form id="checkout-form" class="checkout-form"><h3>زانیاری داواکاری</h3><input name="customer" required placeholder="ناوی تەواو"><input name="phone" required inputmode="tel" placeholder="ژمارەی مۆبایل"><textarea name="address" required placeholder="ناونیشانی گەیاندن"></textarea><button class="btn btn-primary full" type="submit">تۆمارکردنی داواکاری</button><small>داواکارییەکەت تۆمار دەکرێت و پەیوەندیت پێوە دەکرێت.</small></form></aside>
 <div id="toast" class="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
+<script>if(!window.supabase)document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;inset:0;z-index:3000;background:#f6f8f5;display:grid;place-items:center;padding:24px;text-align:center;direction:rtl;font-family:sans-serif"><div><h2>پەیوەندی بە سێرڤەرەوە نەکرا</h2><p>ئینتەرنێتەکەت بپشکنە، پاشان ماڵپەڕەکە ڕێفرێش بکە.</p><button onclick="location.reload()" style="padding:12px 22px;border:0;border-radius:12px;background:#0e3b36;color:#fff;font-size:16px">دووبارە هەوڵ بدەرەوە</button></div></div>')</script>
 <script src="supabase-client.js"></script>
 <script src="app.js"></script>
 <script src="catalog.js"></script>

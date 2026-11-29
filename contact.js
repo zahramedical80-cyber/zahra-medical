@@ -1,4 +1,4 @@
-// Floating contact button (envelope) -> WhatsApp / Messenger.
+// Floating contact button (envelope) -> WhatsApp / Messenger, and clear Login / Sign-up tabs on the access screen.
 // To change a contact, edit the two values below.
 const CONTACT = {
   whatsapp: '9647507512704',   // WhatsApp number, country code first, no + or spaces
@@ -16,7 +16,10 @@ const CONTACT = {
 .zm-contact-pop b{font-size:15px;color:var(--ink)}.zm-contact-pop small{color:var(--muted);line-height:1.6}
 .zm-contact-pop a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;color:#fff;font-weight:700}
 .zm-wa{background:#1fa855}.zm-ms{background:#0a7cff}
-body.cart-open .zm-contact,body:has(.zm-modal.open) .zm-contact{display:none}`;
+body.cart-open .zm-contact,body:has(.zm-modal.open) .zm-contact{display:none}
+#gate-tabs{display:flex;gap:6px;background:var(--sage);padding:4px;border-radius:12px}
+#gate-tabs button{flex:1;min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:700;color:var(--muted);cursor:pointer}
+#gate-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}`;
   document.head.appendChild(css);
 
   const box = document.createElement('div');
@@ -48,4 +51,18 @@ body.cart-open .zm-contact,body:has(.zm-modal.open) .zm-contact{display:none}`;
       : `https://m.me/${encodeURIComponent(CONTACT.messenger)}`;
     setTimeout(() => setOpen(false), 200);
   });
+
+  // Login / Sign-up tabs at the top of the access screen, so registration is always easy to find
+  function gateTabs() {
+    const form = document.getElementById('auth-form');
+    if (!document.getElementById('gate') || !form || document.getElementById('gate-tabs')) return;
+    const signup = !!form.querySelector('[name=full_name]');
+    const t = document.createElement('div');
+    t.id = 'gate-tabs';
+    t.innerHTML = `<button type="button" data-m="login" class="${signup ? '' : 'on'}">چوونەژوورەوە</button><button type="button" data-m="signup" class="${signup ? 'on' : ''}">دروستکردنی هەژمار</button>`;
+    form.parentElement.firstElementChild.after(t);
+    t.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && typeof showAuth === 'function') showAuth(b.dataset.m); });
+  }
+  new MutationObserver(gateTabs).observe(document.body, { childList: true });
+  gateTabs();
 })();
