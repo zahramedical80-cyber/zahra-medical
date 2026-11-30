@@ -1,4 +1,5 @@
-// Floating contact button (envelope) -> WhatsApp / Messenger, and clear Login / Sign-up tabs on the access screen.
+// Floating contact button (envelope) -> WhatsApp / Messenger, Login / Sign-up tabs on the access screen,
+// and the brand look (logo palette, logo hero, header search icon, smaller product text).
 // To change a contact, edit the two values below.
 const CONTACT = {
   whatsapp: '9647507512704',   // WhatsApp number, country code first, no + or spaces
@@ -8,8 +9,30 @@ const CONTACT = {
 (function () {
   const css = document.createElement('style');
   css.textContent = `
+/* ---- brand palette taken from the logo ---- */
+:root{--ink:#00366f;--ink2:#0b4f9a;--paper:#f6fafc;--sage:#e4f1f7;--line:#d7e6ee;--muted:#5b7186;--text:#12263a}
+.hero{background:linear-gradient(#fff,#eef7fb);color:var(--ink);border-radius:0 0 28px 28px;overflow:hidden}
+.hero-logo{display:grid;justify-items:center;gap:6px;padding:34px 0 30px}
+.hero-logo img{display:block;width:min(52vw,210px);height:auto}
+.hero-name{font:800 26px/1.2 Arial,Helvetica,sans-serif;color:var(--ink)}
+.brand-logo{display:block;height:34px;width:auto}
+#search-toggle{flex:none;width:42px;height:42px;color:var(--ink)}
+.search-bar{display:none;padding-bottom:10px}
+.search-bar.open{display:block}
+.search-bar input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;font-size:16px}
+@media(max-width:480px){.brand>span{display:none}}
+/* ---- smaller texts in the products area ---- */
+.section-heading h2{font-size:18px}.section-heading p{font-size:12px}
+.filter-chip{padding:6px 12px;font-size:12px}
+.product-category{font-size:10px}
+.product-card h3{font-size:12px}
+.product-price{font-size:13px}
+.add-btn{font-size:12px;min-height:36px}
+.contact-inner h2{font-size:17px}.contact-inner p{font-size:13px}
+.footer{font-size:12px}
+/* ---- contact button ---- */
 .zm-contact{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2100}
-.zm-contact-btn{width:56px;height:56px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 6px 20px rgba(14,59,54,.35);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.zm-contact-btn{width:56px;height:56px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 6px 20px rgba(0,54,111,.35);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
 .zm-contact-btn:active{transform:scale(.94)}
 .zm-contact-pop{position:absolute;left:0;bottom:68px;width:min(270px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(10,30,28,.25);padding:14px;display:none;direction:rtl}
 .zm-contact.open .zm-contact-pop{display:grid;gap:10px}
@@ -52,15 +75,17 @@ body.cart-open .zm-contact,body:has(.zm-modal.open) .zm-contact{display:none}
     setTimeout(() => setOpen(false), 200);
   });
 
-  // Login / Sign-up tabs at the top of the access screen, so registration is always easy to find
+  // Access screen: logo on top + Login / Sign-up tabs, so registration is always easy to find
   function gateTabs() {
     const form = document.getElementById('auth-form');
     if (!document.getElementById('gate') || !form || document.getElementById('gate-tabs')) return;
     const signup = !!form.querySelector('[name=full_name]');
+    const brand = form.parentElement.firstElementChild;
+    if (brand) brand.innerHTML = '<img src="logo.svg" alt="Zahra Medical" style="height:72px;width:auto;display:block;margin:0 auto 4px"><div style="font:800 20px Arial,Helvetica,sans-serif;color:#00366f">Zahra Medical</div>';
     const t = document.createElement('div');
     t.id = 'gate-tabs';
     t.innerHTML = `<button type="button" data-m="login" class="${signup ? '' : 'on'}">چوونەژوورەوە</button><button type="button" data-m="signup" class="${signup ? 'on' : ''}">دروستکردنی هەژمار</button>`;
-    form.parentElement.firstElementChild.after(t);
+    brand.after(t);
     t.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && typeof showAuth === 'function') showAuth(b.dataset.m); });
   }
   new MutationObserver(gateTabs).observe(document.body, { childList: true });
