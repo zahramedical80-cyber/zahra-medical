@@ -11,7 +11,10 @@ self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch(x){}
   e.waitUntil(self.registration.showNotification(d.title||'Zahra Medical',{body:d.body||'',icon:'icon.svg',badge:'icon.svg',dir:'rtl',lang:'ckb',data:{url:d.url||'/'}}));
 });
+// Notification links are resolved against the app's own folder, so they work on any address (root or sub-folder)
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if('focus' in c)return c.focus()}return clients.openWindow((e.notification.data&&e.notification.data.url)||'/')}));
+  const path=((e.notification.data&&e.notification.data.url)||'/').replace(/^\//,'');
+  const url=new URL(path,self.registration.scope).href;
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url===url&&'focus' in c)return c.focus()}return clients.openWindow(url)}));
 });

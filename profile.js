@@ -118,7 +118,9 @@
     draw();
   }
   async function share() {
-    const d = { title: 'Zahra Medical', text: 'فرۆشگای زەهرا مێدیکاڵ — پێداویستی پزیشکی لە یەک شوێندا', url: location.origin };
+    // the app's own folder address (works at a domain root and in a sub-folder like github.io/zahra-medical/)
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const d = { title: 'Zahra Medical', text: 'فرۆشگای زەهرا مێدیکاڵ — پێداویستی پزیشکی لە یەک شوێندا', url: base };
     try {
       if (navigator.share) await navigator.share(d);
       else { await navigator.clipboard.writeText(d.url); toast('لینکەکە کۆپی کرا'); }
