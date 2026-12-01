@@ -1,5 +1,5 @@
 // Floating contact button (envelope) -> WhatsApp / Messenger, Login / Sign-up tabs on the access screen,
-// and the brand look (logo palette, logo hero, header search icon, smaller product text).
+// and the brand look (logo palette, logo hero, header search icon, product text and photo sizes).
 // To change a contact, edit the two values below.
 const CONTACT = {
   whatsapp: '9647507512704',   // WhatsApp number, country code first, no + or spaces
@@ -12,18 +12,23 @@ const CONTACT = {
 /* ---- brand palette taken from the logo ---- */
 :root{--ink:#00366f;--ink2:#0b4f9a;--paper:#f6fafc;--sage:#e4f1f7;--line:#d7e6ee;--muted:#5b7186;--text:#12263a}
 .hero{background:linear-gradient(#fff,#eef7fb);color:var(--ink);border-radius:0 0 28px 28px;overflow:hidden}
-.hero-logo{display:grid;justify-items:center;gap:6px;padding:34px 0 30px}
-.hero-logo img{display:block;width:min(52vw,210px);height:auto}
-.hero-name{font:800 26px/1.2 Arial,Helvetica,sans-serif;color:var(--ink)}
+.hero-logo{display:grid;justify-items:center;gap:4px;padding:22px 0 20px}
+.hero-logo img{display:block;width:min(38vw,150px);height:auto}
+.hero-name{font:800 22px/1.2 Arial,Helvetica,sans-serif;color:var(--ink)}
 .brand-logo{display:block;height:34px;width:auto}
 #search-toggle{flex:none;width:42px;height:42px;color:var(--ink)}
 .search-bar{display:none;padding-bottom:10px}
 .search-bar.open{display:block}
 .search-bar input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;font-size:16px}
 @media(max-width:480px){.brand>span{display:none}}
-/* ---- smaller texts in the products area ---- */
+/* ---- products: smaller texts, bigger photos ---- */
 .section-heading h2{font-size:18px}.section-heading p{font-size:12px}
 .filter-chip{padding:6px 12px;font-size:12px}
+.product-card{padding:8px}
+.product-art{aspect-ratio:1/1;background:#fff;border:1px solid var(--line)}
+.product-art img{object-fit:contain;padding:4px}
+.product-grid.cols-4 .product-card{padding:4px}
+.zm-sheet img{max-height:62dvh}
 .product-category{font-size:10px}
 .product-card h3{font-size:12px}
 .product-price{font-size:13px}
