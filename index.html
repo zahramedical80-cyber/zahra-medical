@@ -21,7 +21,7 @@
 <header class="site-header"><div class="container nav">
 <a class="brand" href="#"><img class="brand-logo" src="logo.svg" alt=""><span>ZAHRA MEDICAL<small>YOUR HEALTHCARE PARTNER</small></span></a>
 <nav><a href="#home">سەرەتا</a><a href="#products">بەرهەمەکان</a><a href="#contact">پەیوەندی</a></nav>
-<div class="nav-actions"><button class="icon-btn" id="search-toggle" type="button" aria-label="گەڕان"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><a class="admin-link" href="admin.html">بەڕێوەبردن</a><button class="btn btn-primary" id="cart-open">🛒 سەبەتە <span id="cart-count" class="count">0</span></button></div>
+<div class="nav-actions"><button class="icon-btn" id="lang-toggle" type="button" aria-label="زمان"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 4 5.8 4 9s-1.4 6.3-4 9c-2.6-2.7-4-5.8-4-9s1.4-6.3 4-9z"/></svg></button><button class="icon-btn" id="search-toggle" type="button" aria-label="گەڕان"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><a class="admin-link" href="admin.html">بەڕێوەبردن</a><button class="btn btn-primary" id="cart-open">🛒 سەبەتە <span id="cart-count" class="count">0</span></button></div>
 </div>
 <div class="container search-bar" id="search-bar"><input id="search" type="search" placeholder="گەڕان بە ناوی بەرهەم..." autocomplete="off"></div>
 </header>
@@ -42,5 +42,6 @@
 <script src="catalog.js"></script>
 <script src="profile.js"></script>
 <script src="contact.js"></script>
+<script src="i18n.js"></script>
 <script>(function(){var t=document.getElementById('search-toggle'),b=document.getElementById('search-bar'),i=document.getElementById('search');t.addEventListener('click',function(){b.classList.toggle('open');if(b.classList.contains('open'))i.focus()});i.addEventListener('input',function(){if(i.value.length===1)document.getElementById('products').scrollIntoView({behavior:'smooth'})})})();if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
 </body></html>
