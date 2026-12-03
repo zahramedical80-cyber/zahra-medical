@@ -1,0 +1,50 @@
+// Product data in the chosen language (names, descriptions, categories typed by the admin) + full-bleed product photos.
+// The Badini / Arabic texts come from the `translations` table, which the admin fills in the "وەرگێړان" tab.
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `
+.product-card{padding:0;overflow:hidden}
+.product-art{margin:0;border:0;border-radius:0;background:var(--sage)}
+.product-art img{object-fit:cover;padding:0}
+.product-category{display:block;padding:8px 10px 0}
+.product-card h3{padding:0 10px}
+.product-bottom{padding:0 10px 10px}
+.product-grid.cols-4 .product-card{padding:0}
+.product-grid.cols-4 .product-art{margin-bottom:0}
+.product-grid.cols-4 .product-card h3{padding:0 5px}
+.product-grid.cols-4 .product-bottom{padding:0 5px 6px}
+.zm-sheet img{aspect-ratio:1/1;object-fit:cover;max-height:none}`;
+  document.head.appendChild(css);
+
+  const norm = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+  let T = new Map();
+  const langKey = () => { const l = localStorage.getItem('zm-lang'); return l === 'bdn' ? 'bdn' : l === 'ar' ? 'ar' : null; };
+  const f = s => { const k = langKey(); if (!k || !s) return s; const r = T.get(norm(s)); return (r && r[k]) || s; };
+  async function loadTr() {
+    const { data, error } = await sb.from('translations').select('*');
+    if (!error && data) T = new Map(data.map(r => [r.source, r]));
+  }
+  // swap the texts of the loaded data; the originals stay in _o so switching back and forth is lossless
+  function applyTr() {
+    products.forEach(p => {
+      const o = p._o || (p._o = { name: p.name, description: p.description, category: p.category });
+      p.name = f(o.name); p.description = f(o.description); p.category = f(o.category);
+    });
+    categories.forEach(c => { const o = c._o || (c._o = { name: c.name }); c.name = f(o.name); });
+  }
+  loadProducts = async function () {
+    const [p, c] = await Promise.all([
+      sb.from('products').select('*').order('created_at'),
+      sb.from('categories').select('*').order('sort').order('name'),
+      loadTr()
+    ]);
+    if (p.error || c.error) { toast('نەتوانرا بەرهەمەکان بهێنرێن'); console.error(p.error || c.error); return; }
+    products = p.data; categories = c.data;
+    applyTr(); renderCategories(); renderProducts(); renderCart();
+  };
+  // language changed in the menu (i18n.js has already switched the interface text)
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.lang-menu [data-l]')) return;
+    applyTr(); filter = 'all'; renderCategories(); renderProducts(); renderCart();
+  });
+})();
