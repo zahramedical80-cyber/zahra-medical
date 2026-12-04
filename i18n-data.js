@@ -1,5 +1,6 @@
-// Product data in the chosen language (names, descriptions, categories typed by the admin) + full-bleed product photos.
-// The Badini / Arabic texts come from the `translations` table, which the admin fills in the "وەرگێړان" tab.
+// Category names in the chosen language + full-bleed product photos.
+// Product names and descriptions are shown exactly as the admin typed them (not translated).
+// The Badini / Arabic category names come from the `translations` table (admin tab "وەرگێړان").
 (function () {
   const css = document.createElement('style');
   css.textContent = `
@@ -24,12 +25,10 @@
     const { data, error } = await sb.from('translations').select('*');
     if (!error && data) T = new Map(data.map(r => [r.source, r]));
   }
-  // swap the texts of the loaded data; the originals stay in _o so switching back and forth is lossless
+  // only category names are swapped (the product's category label and the filter buttons stay in step);
+  // the originals stay in _o so switching back and forth is lossless
   function applyTr() {
-    products.forEach(p => {
-      const o = p._o || (p._o = { name: p.name, description: p.description, category: p.category });
-      p.name = f(o.name); p.description = f(o.description); p.category = f(o.category);
-    });
+    products.forEach(p => { const o = p._o || (p._o = { category: p.category }); p.category = f(o.category); });
     categories.forEach(c => { const o = c._o || (c._o = { name: c.name }); c.name = f(o.name); });
   }
   loadProducts = async function () {
