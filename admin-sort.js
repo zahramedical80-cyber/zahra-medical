@@ -38,4 +38,8 @@
     await render();
     sortable.option('disabled', false);
   }
+
+  const s = document.createElement('script');
+  s.src = 'discount.js';
+  document.body.appendChild(s);
 })();
