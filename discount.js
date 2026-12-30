@@ -1,6 +1,10 @@
 // Temporary discounts, using the database's own columns: price is the previous price,
 // sale_price is the current one (place_order already charges it), sale_until is an optional end date.
 (function () {
+  const extra = document.createElement('script');
+  extra.src = 'promo.js';
+  document.body.appendChild(extra);
+
   const badgeText = 'داشکانی کاتی';
   const live = p => !!p && p.sale_price != null && Number(p.sale_price) < Number(p.price) && (!p.sale_until || Date.parse(p.sale_until) > Date.now());
   const struck = n => `<s style="opacity:.55;font-size:.85em;margin-inline-end:6px">${money(n)}</s>`;
@@ -13,7 +17,7 @@
       // in memory only: price becomes the current price, so the cart and totals show it too
       products.forEach(p => { if (live(p)) { p.old_price = p.price; p.price = p.sale_price; } });
       _rp();
-      document.querySelectorAll('.product-card').forEach(c => {
+      document.querySelectorAll('#product-grid .product-card').forEach(c => {
         const p = products.find(x => x.id === c.dataset.pid);
         if (!p || p.old_price == null) return;
         c.querySelector('.product-art').insertAdjacentHTML('beforeend', badge);
