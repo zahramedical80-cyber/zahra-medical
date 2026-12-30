@@ -40,8 +40,9 @@
     const sel = $('dc-prod');
     if (!sel) return;
     const keep = sel.value;
-    sel.innerHTML = '<option value="">بەرهەم هەڵبژێرە</option>' + prods.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    sel.innerHTML = '<option value="">بەرهەم هەڵبژێرە</option><option value="new">➕ بەرهەمی نوێ</option>' + prods.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
     sel.value = keep;
+    $('dc-cat').innerHTML = cats.map(c => `<option>${esc(c.name)}</option>`).join('');
     $('dc-list').innerHTML = prods.filter(live).map(p => `<div style="${card};display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(p.name)}<br>${struck(p.price)}<b>${money(p.sale_price)}</b></span><button class="del-btn" data-dc-off="${p.id}">لابردنی داشکان</button></div>`).join('') || '<p class="muted">هیچ داشکانێک نییە.</p>';
   }
   const _rp = renderProducts;
@@ -52,7 +53,12 @@
     if (!tabs.querySelector('[data-tab-btn="discount"]')) tabs.insertAdjacentHTML('beforeend', '<button class="btn btn-light" data-tab-btn="discount" style="flex:none">داشکان</button>');
     tabs.insertAdjacentHTML('afterend', `<section class="panel" data-tab="discount" style="margin-bottom:18px;display:none"><h2>داشکان</h2><div style="display:grid;gap:10px">
       <select id="dc-prod" style="${fieldCss}"></select>
-      <label>وێنەی بەرهەم (ئەگەر بتەوێت بیگۆڕیت)<input id="dc-img" type="file" accept="image/*" style="${fieldCss}"></label>
+      <div id="dc-newbox" hidden>
+        <label>ناوی بەرهەم<input id="dc-name" maxlength="200" style="${fieldCss}"></label>
+        <label>بەش<select id="dc-cat" style="${fieldCss}"></select></label>
+        <label>کۆگا / دانە<input id="dc-stock" inputmode="numeric" value="1" style="${fieldCss}"></label>
+      </div>
+      <label>وێنەی بەرهەم<input id="dc-img" type="file" accept="image/*" style="${fieldCss}"></label>
       <label>نرخی پێشوو<input id="dc-old" inputmode="numeric" style="${fieldCss}"></label>
       <label>نرخی ئێستا<input id="dc-new" inputmode="numeric" style="${fieldCss}"></label>
       <button class="btn btn-primary" id="dc-save">پاشەکەوتکردنی داشکان</button></div><div id="dc-list" style="margin-top:14px"></div></section>`);
@@ -62,6 +68,7 @@
 
   document.addEventListener('change', e => {
     if (e.target.id !== 'dc-prod') return;
+    $('dc-newbox').hidden = e.target.value !== 'new';
     const p = prods.find(x => x.id === e.target.value);
     $('dc-old').value = p ? p.price : '';
     $('dc-new').value = live(p) ? p.sale_price : '';
@@ -75,11 +82,18 @@
         await save(del.dataset.dcOff, { sale_price: null, sale_until: null });
       } else {
         const id = $('dc-prod').value, old = num($('dc-old').value), price = num($('dc-new').value), file = $('dc-img').files[0];
-        if (!id || !(price > 0) || !(old > price)) { alert('بەرهەم هەڵبژێرە. نرخی پێشوو دەبێت لە نرخی ئێستا گەورەتر بێت.'); return; }
+        const name = $('dc-name').value.trim();
+        if (!id) { alert('بەرهەم هەڵبژێرە.'); return; }
+        if (id === 'new' && !name) { alert('ناوی بەرهەم بنووسە.'); return; }
+        if (!(price > 0) || !(old > price)) { alert('نرخی پێشوو دەبێت لە نرخی ئێستا گەورەتر بێت.'); return; }
         add.disabled = true;
         const row = { price: old, sale_price: price, sale_until: null };
         if (file) row.image_url = await uploadImage(file);
-        await save(id, row);
+        if (id === 'new') {
+          const { error } = await sb.from('products').insert({ ...row, name, category: $('dc-cat').value, stock: num($('dc-stock').value) || 0, icon: '' });
+          if (error) throw error;
+          $('dc-name').value = ''; $('dc-prod').value = ''; $('dc-newbox').hidden = true; $('dc-old').value = ''; $('dc-new').value = '';
+        } else await save(id, row);
         $('dc-img').value = '';
         alert('داشکانەکە پاشەکەوت کرا ✓');
       }
