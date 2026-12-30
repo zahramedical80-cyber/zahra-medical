@@ -1,13 +1,12 @@
-// Moving banner pictures, the customers' sliding discount card and discount list, and discount notifications.
+// Customers' sliding discount card and list, sliding banner pictures below it, and discount notifications.
 (function () {
   const isLive = p => p.sale_price != null && Number(p.sale_price) < Number(p.price) && (!p.sale_until || Date.parse(p.sale_until) > Date.now());
 
   // ---------- Store ----------
   if (!document.getElementById('admin-products')) {
-    let banners = [], off = [], at = 0, bannerAt = 0, bannerSig = '', saleSig = '';
-    const main = document.getElementById('home');
-    main.insertAdjacentHTML('afterbegin', '<div id="pm-slider" class="container" hidden style="margin-top:12px"></div>');
-    document.getElementById('products').insertAdjacentHTML('beforebegin', '<section class="container section" id="pm-sale" hidden><div class="section-heading"><h2>داشکان</h2></div><div id="pm-cards" style="display:grid;overflow:hidden;cursor:pointer;direction:ltr"></div></section>');
+    let banners = [], off = [], bannerSig = '', saleSig = '';
+    const products_ = document.getElementById('products');
+    products_.insertAdjacentHTML('beforebegin', '<section class="container section" id="pm-sale" hidden><div class="section-heading"><h2>داشکان</h2></div><div id="pm-cards" style="display:grid;overflow:hidden;cursor:pointer;direction:ltr"></div></section><div id="pm-slider" class="container" hidden style="margin-top:12px"></div>');
     // below the product popup (z-index 80), so a product can still be opened from the list
     document.body.insertAdjacentHTML('beforeend', '<div id="pm-all" hidden style="position:fixed;inset:0;z-index:70;overflow:auto;background:#f6f8f9;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)"><div class="container"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0"><h2 style="margin:0">داشکان</h2><button class="icon-btn" id="pm-close" aria-label="داخستن">✕</button></div><div class="product-grid"></div></div></div>');
     const slider = document.getElementById('pm-slider'), sale = document.getElementById('pm-sale'), cards = document.getElementById('pm-cards'), all = document.getElementById('pm-all');
@@ -15,21 +14,23 @@
     const price = p => `<span class="product-price"><s style="opacity:.55;font-size:.85em;margin-inline-end:8px">${money(p.old_price)}</s>${money(p.price)}</span>`;
     const img = p => `<div class="product-art" style="height:150px;aspect-ratio:auto;margin:0;border-radius:12px">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" style="object-fit:contain">` : art(p)}</div>`;
 
-    const show = (box, i) => box.querySelectorAll('[data-slide]').forEach((el, n) => { el.style.visibility = n === i ? 'visible' : 'hidden'; });
-    // every 2 seconds the card leaves to the right and the next one comes in from the left
-    setInterval(() => {
-      const list = cards.querySelectorAll('[data-slide]');
-      if (list.length < 2 || !all.hidden) return;
-      const from = list[at % list.length], to = list[++at % list.length];
+    const show = (box, i) => { box.at = i; box.querySelectorAll('[data-slide]').forEach((el, n) => { el.style.visibility = n === i ? 'visible' : 'hidden'; }); };
+    // leaves to the right, the next one comes in from the left; a single item leaves and comes back
+    const slide = box => {
+      const list = box.querySelectorAll('[data-slide]');
+      if (!list.length) return;
+      const move = (el, a, b) => el.animate([{ transform: `translateX(${a})` }, { transform: `translateX(${b})` }], { duration: 450, easing: 'ease-in-out' });
+      const from = list[box.at % list.length], to = list[(box.at + 1) % list.length];
+      if (from === to) {
+        move(from, '0', '100%').onfinish = () => move(from, '-100%', '0');
+        return;
+      }
+      box.at = (box.at + 1) % list.length;
       to.style.visibility = 'visible';
-      const opts = { duration: 450, easing: 'ease-in-out' };
-      from.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], opts).onfinish = () => { from.style.visibility = 'hidden'; };
-      to.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(0)' }], opts);
-    }, 2000);
-    setInterval(() => {
-      const n = slider.querySelectorAll('[data-slide]').length;
-      if (n > 1) show(slider, ++bannerAt % n);
-    }, 3500);
+      move(from, '0', '100%').onfinish = () => { from.style.visibility = 'hidden'; };
+      move(to, '-100%', '0');
+    };
+    setInterval(() => { if (all.hidden) { slide(cards); slide(slider); } }, 2000);
 
     function draw() {
       // discount.js has already put the current price in price and the previous one in old_price
@@ -38,15 +39,16 @@
       if (!all.hidden) all.querySelector('.product-grid').innerHTML = listHtml();
       const nextSale = JSON.stringify(off.map(p => [p.id, p.name, p.price, p.old_price, p.image_url]));
       if (nextSale !== saleSig) {
-        saleSig = nextSale; at = 0;
+        saleSig = nextSale;
         cards.innerHTML = off.map(p => `<div data-slide style="grid-area:1/1;min-width:0;direction:rtl;display:grid;grid-template-columns:42% 1fr;gap:12px;align-items:center;padding:10px;background:#fff;border:1px solid #e1ebed;border-radius:16px">${img(p)}<div style="display:grid;gap:8px;min-width:0">${tag}<h3 style="margin:0">${esc(p.name)}</h3>${price(p)}</div></div>`).join('');
         show(cards, 0);
       }
       const nextBanner = JSON.stringify(banners.map(b => b.image_url));
       if (nextBanner !== bannerSig) {
-        bannerSig = nextBanner; bannerAt = 0;
+        bannerSig = nextBanner;
         slider.hidden = !banners.length;
-        slider.innerHTML = '<div style="display:grid;aspect-ratio:16/9;max-height:340px;width:100%;overflow:hidden;border-radius:18px">' + banners.map(b => `<div data-slide style="grid-area:1/1;min-height:0"><img src="${esc(b.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`).join('') + '</div>';
+        slider.innerHTML = banners.map(b => `<div data-slide style="grid-area:1/1;min-width:0;min-height:0"><img src="${esc(b.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px"></div>`).join('');
+        Object.assign(slider.style, { display: banners.length ? 'grid' : '', aspectRatio: '16/9', maxHeight: '340px', overflow: 'hidden', direction: 'ltr' });
         show(slider, 0);
       }
     }
