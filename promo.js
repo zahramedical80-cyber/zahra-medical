@@ -1,36 +1,47 @@
-// Moving banner pictures, the customers' discount section, and discount notifications.
+// Moving banner pictures, the customers' rotating discount card, and discount notifications.
 (function () {
   const isLive = p => p.sale_price != null && Number(p.sale_price) < Number(p.price) && (!p.sale_until || Date.parse(p.sale_until) > Date.now());
 
   // ---------- Store ----------
   if (!document.getElementById('admin-products')) {
-    let banners = [], sig = '', timer = null, at = 0;
+    let banners = [];
     const main = document.getElementById('home');
-    main.insertAdjacentHTML('afterbegin', '<div id="pm-slider" class="container" hidden style="position:relative;margin-top:12px"></div>');
-    document.getElementById('products').insertAdjacentHTML('beforebegin', '<section class="container section" id="pm-sale" hidden><div class="section-heading"><h2>داشکان</h2></div><div class="product-grid"></div></section>');
-    const slider = document.getElementById('pm-slider'), sale = document.getElementById('pm-sale');
-    const tag = 'position:absolute;top:10px;right:10px;background:#d62828;color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:9px';
+    main.insertAdjacentHTML('afterbegin', '<div id="pm-slider" class="container" hidden style="margin-top:12px"></div>');
+    document.getElementById('products').insertAdjacentHTML('beforebegin', '<section class="container section" id="pm-sale" hidden><div class="section-heading"><h2>داشکان</h2></div><div id="pm-cards" style="display:grid"></div></section>');
+    const slider = document.getElementById('pm-slider'), sale = document.getElementById('pm-sale'), cards = document.getElementById('pm-cards');
 
-    const show = () => {
-      const all = slider.querySelectorAll('[data-slide]');
-      all.forEach((el, i) => { el.style.opacity = i === at % all.length ? '1' : '0'; el.style.pointerEvents = i === at % all.length ? 'auto' : 'none'; });
+    // one rotator for both: items are stacked and faded in turn
+    const rotate = box => {
+      let at = 0;
+      const show = () => {
+        const all = box.querySelectorAll('[data-slide]');
+        all.forEach((el, i) => { const on = i === at % all.length; el.style.opacity = on ? '1' : '0'; el.style.visibility = on ? 'visible' : 'hidden'; });
+      };
+      setInterval(() => { at++; show(); }, 3500);
+      return show;
     };
+    const showBanner = rotate(slider), showSale = rotate(cards);
+    const slide = 'data-slide style="grid-area:1/1;min-width:0;transition:opacity .7s,visibility .7s';
+    let bannerSig = '', saleSig = '';
+
     function draw() {
       // discount.js has already put the current price in price and the previous one in old_price
       const off = products.filter(p => p.old_price != null);
-      sale.hidden = !off.length;
-      sale.querySelector('.product-grid').innerHTML = off.map(p => `<article class="product-card" data-pid="${p.id}"><div class="product-art">${art(p)}<span style="${tag};z-index:2;font-size:11px">داشکانی کاتی</span></div><span class="product-category">${esc(p.category)}</span><h3>${esc(p.name)}</h3><div class="product-bottom"><span class="product-price"><s style="opacity:.55;font-size:.85em">${money(p.old_price)}</s><br>${money(p.price)}</span><div class="buy">${buy(p)}</div></div></article>`).join('');
-      const slides = off.filter(p => p.image_url).map(p => ({ img: p.image_url, id: p.id, html: `<span style="${tag}">داشکانی کاتی</span><span style="position:absolute;bottom:0;inset-inline:0;background:rgba(10,30,45,.75);color:#fff;padding:8px 12px"><b>${esc(p.name)}</b><br><s style="opacity:.7">${money(p.old_price)}</s> <b>${money(p.price)}</b></span>` }))
-        .concat(banners.map(b => ({ img: b.image_url, id: '', html: '' })));
-      const next = JSON.stringify(slides);
-      if (next === sig) return;
-      sig = next; at = 0; clearInterval(timer);
-      slider.hidden = !slides.length;
-      slider.innerHTML = '<div style="position:relative;aspect-ratio:16/9;max-height:340px;width:100%;overflow:hidden;border-radius:18px;background:#eef3f4">' + slides.map(s => `<div data-slide="${s.id}" style="position:absolute;inset:0;transition:opacity .7s"><img src="${esc(s.img)}" alt="" style="width:100%;height:100%;object-fit:contain">${s.html}</div>`).join('') + '</div>';
-      show();
-      if (slides.length > 1) timer = setInterval(() => { at++; show(); }, 3500);
+      const nextSale = JSON.stringify(off.map(p => [p.id, p.name, p.price, p.old_price, p.image_url]));
+      if (nextSale !== saleSig) {
+        saleSig = nextSale;
+        sale.hidden = !off.length;
+        cards.innerHTML = off.map(p => `<article class="product-card" data-pid="${p.id}" ${slide};display:grid;grid-template-columns:42% 1fr;gap:12px;align-items:center;padding:10px"><div class="product-art" style="height:150px;aspect-ratio:auto;margin:0;border-radius:12px">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" style="object-fit:contain">` : art(p)}</div><div style="display:grid;gap:6px;min-width:0"><span style="justify-self:start;background:#d62828;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px">داشکانی کاتی</span><h3 style="margin:0">${esc(p.name)}</h3><span class="product-price"><s style="opacity:.55;font-size:.85em;margin-inline-end:8px">${money(p.old_price)}</s>${money(p.price)}</span><div class="buy">${buy(p)}</div></div></article>`).join('');
+        showSale();
+      }
+      const nextBanner = JSON.stringify(banners.map(b => b.image_url));
+      if (nextBanner !== bannerSig) {
+        bannerSig = nextBanner;
+        slider.hidden = !banners.length;
+        slider.innerHTML = '<div style="display:grid;aspect-ratio:16/9;max-height:340px;width:100%;overflow:hidden;border-radius:18px">' + banners.map(b => `<div ${slide};min-height:0"><img src="${esc(b.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`).join('') + '</div>';
+        showBanner();
+      }
     }
-    slider.addEventListener('click', e => { const s = e.target.closest('[data-slide]'); if (s && s.dataset.slide) openProduct(s.dataset.slide); });
     const _rp = renderProducts;
     renderProducts = function () { _rp(); draw(); };
     sb.from('banners').select('*').order('created_at').then(({ data }) => { banners = data || []; draw(); });
