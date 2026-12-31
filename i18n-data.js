@@ -79,9 +79,10 @@
       const total = box ? Number(box.price ?? one * box.qty) : one;
       if (price) price.innerHTML = (p.old_price != null && total === Number(p.price) ? `<s style="opacity:.55;font-size:.85em;margin-inline-end:6px">${money(p.old_price)}</s>` : '') + money(total);
       const q = line()?.qty || 0;
+      // like the rest of the store, stock does not block ordering
       bar.innerHTML = q
         ? `<div class="step"><button type="button" data-step="-1">−</button><b>${q}</b><button type="button" data-step="1">+</button></div>`
-        : `<button type="button" class="add-btn" data-step="1" style="width:100%;min-height:50px;font-size:16px" ${p.stock < 1 ? 'disabled' : ''}>${p.stock < 1 ? 'تەواو بووە' : 'زیادبکە بۆ سەبەتەکە'}</button>`;
+        : '<button type="button" class="add-btn" data-step="1" style="width:100%;min-height:50px;font-size:16px">زیادبکە بۆ سەبەتەکە</button>';
     };
     pick.addEventListener('click', e => {
       const b = e.target.closest('[data-k]');
