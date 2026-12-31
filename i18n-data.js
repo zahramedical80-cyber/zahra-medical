@@ -14,8 +14,8 @@
 .product-grid.cols-4 .product-art{margin-bottom:0}
 .product-grid.cols-4 .product-card h3{padding:0 5px}
 .product-grid.cols-4 .product-bottom{padding:0 5px 6px}
-.zm-sheet img{aspect-ratio:1/1;object-fit:cover;max-height:none}
-.zm-sheet.has-op [data-add],.zm-sheet.has-op [data-qty],.zm-sheet.has-op .buy{display:none}
+.zm-sheet img{max-height:45dvh;object-fit:contain}
+.zm-bar{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 18px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}
 .op-row{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
 .op-row button{min-width:56px;padding:12px 18px;border-radius:12px;border:1.5px solid #dce8eb;background:#f3f8f9;color:#103b50;font:inherit;font-weight:800;cursor:pointer}
 .op-row button.on{background:#00366f;border-color:#00366f;color:#fff}`;
@@ -51,40 +51,73 @@
     applyTr(); filter = 'all'; renderCategories(); renderProducts(); renderCart();
   });
 
-  // size / colour / carton picker inside the product popup
+  // product popup: size / colour / carton picker, with the add button or − N + always visible at the bottom
+  let repaint = null;
   const _op = openProduct;
   openProduct = function (id) {
     _op(id);
+    repaint = null;
     const p = products.find(x => x.id === id), o = p?.options, body = document.querySelector('.zm-body');
-    // the popup is reused: undo what an earlier product with options left behind
-    document.querySelectorAll('.has-op').forEach(el => el.classList.remove('has-op'));
-    document.querySelectorAll('.op-pick').forEach(el => el.remove());
-    if (!o || !body || !(o.sizes?.length || o.colors?.length || o.cartons?.length)) return;
+    if (!p || !body) return;
+    const sheet = body.closest('.zm-sheet'), buyBox = body.querySelector('.zm-buy');
+    if (!(o?.sizes?.length || o?.colors?.length || o?.cartons?.length)) {
+      if (buyBox) { buyBox.classList.add('zm-bar'); sheet.appendChild(buyBox); }
+      return;
+    }
+    buyBox?.remove();
     const v = { color: o.colors?.[0] ?? null, size: o.sizes?.[0]?.name ?? null, pack: null };
     const group = (key, title, items) => items.length ? `<div><b>${title}</b><div class="op-row">${items.map(([val, text]) => `<button type="button" data-k="${key}" data-val="${esc(val)}">${esc(text)}</button>`).join('')}</div></div>` : '';
     const cartons = o.cartons?.length ? [['', 'دانە'], ...o.cartons.map(c => [c.qty, `کارتۆن (${c.qty} دانە)`])] : [];
-    body.closest('.zm-sheet')?.classList.add('has-op');
-    body.insertAdjacentHTML('beforeend', `<div class="op-pick">${group('size', 'قەبارە', (o.sizes || []).map(s => [s.name, s.name]))}${group('color', 'ڕەنگ', (o.colors || []).map(c => [c, c]))}${group('pack', 'جۆر', cartons)}<button type="button" class="btn btn-primary full" id="op-add" ${p.stock < 1 ? 'disabled' : ''}>${p.stock < 1 ? 'تەواو بووە' : 'زیادبکە بۆ سەبەتەکە'}</button></div>`);
-    const pick = body.querySelector('.op-pick'), price = body.querySelector(':scope > b');
-    const paint = () => {
+    body.insertAdjacentHTML('beforeend', `<div class="op-pick">${group('size', 'قەبارە', (o.sizes || []).map(s => [s.name, s.name]))}${group('color', 'ڕەنگ', (o.colors || []).map(c => [c, c]))}${group('pack', 'جۆر', cartons)}</div>`);
+    sheet.insertAdjacentHTML('beforeend', '<div class="zm-bar zm-op"></div>');
+    const pick = body.querySelector('.op-pick'), bar = sheet.querySelector('.zm-op'), price = body.querySelector(':scope > b');
+    const line = () => cart.find(x => x.id === p.id && JSON.stringify(x.v) === JSON.stringify(v));
+    repaint = () => {
       pick.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', String(v[b.dataset.k] ?? '') === b.dataset.val));
       const one = Number(o.sizes?.find(s => s.name === v.size)?.price ?? p.price);
       const box = v.pack && o.cartons.find(c => c.qty === v.pack);
       const total = box ? Number(box.price ?? one * box.qty) : one;
       if (price) price.innerHTML = (p.old_price != null && total === Number(p.price) ? `<s style="opacity:.55;font-size:.85em;margin-inline-end:6px">${money(p.old_price)}</s>` : '') + money(total);
+      const q = line()?.qty || 0;
+      bar.innerHTML = q
+        ? `<div class="step"><button type="button" data-step="-1">−</button><b>${q}</b><button type="button" data-step="1">+</button></div>`
+        : `<button type="button" class="add-btn" data-step="1" style="width:100%;min-height:50px;font-size:16px" ${p.stock < 1 ? 'disabled' : ''}>${p.stock < 1 ? 'تەواو بووە' : 'زیادبکە بۆ سەبەتەکە'}</button>`;
     };
     pick.addEventListener('click', e => {
       const b = e.target.closest('[data-k]');
-      if (b) { v[b.dataset.k] = b.dataset.k === 'pack' ? Number(b.dataset.val) || null : b.dataset.val; paint(); return; }
-      if (!e.target.closest('#op-add')) return;
-      const same = cart.find(x => x.id === p.id && JSON.stringify(x.v) === JSON.stringify(v));
-      same ? same.qty++ : cart.push({ id: p.id, qty: 1, v: { ...v } });
-      renderCart(); toast('بەرهەمەکە خرایە سەبەتە.');
+      if (!b) return;
+      v[b.dataset.k] = b.dataset.k === 'pack' ? Number(b.dataset.val) || null : b.dataset.val;
+      repaint();
     });
-    paint();
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-step]');
+      if (!b) return;
+      e.stopPropagation();
+      const x = line();
+      if (!x) cart.push({ id: p.id, qty: 1, v: { ...v } });
+      else { x.qty += Number(b.dataset.step); if (x.qty <= 0) cart.splice(cart.indexOf(x), 1); }
+      renderCart();
+    });
+    repaint();
   };
 
   const opt = document.createElement('script');
   opt.src = 'options.js';
+  // after options.js has taken over the cart list: give its lines their photos and the right count
+  opt.onload = () => {
+    const _rc = renderCart;
+    renderCart = function () {
+      _rc();
+      if (!products.length) return;
+      document.querySelectorAll('#cart-items .cart-line').forEach((l, i) => {
+        const p = products.find(x => x.id === cart[i]?.id);
+        if (p && !l.querySelector('.mini-art')) l.insertAdjacentHTML('afterbegin', `<div class="mini-art">${art(p)}</div>`);
+      });
+      const h = document.querySelector('#cart-drawer .drawer-head h2');
+      if (h && cart.length) h.textContent = `سەبەتەکەم (${cart.reduce((s, x) => s + x.qty, 0)})`;
+      repaint?.();
+    };
+    if (products.length) renderCart();
+  };
   document.body.appendChild(opt);
 })();
