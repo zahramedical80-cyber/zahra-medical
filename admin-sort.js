@@ -39,7 +39,10 @@
     sortable.option('disabled', false);
   }
 
-  const s = document.createElement('script');
-  s.src = 'discount.js';
-  document.body.appendChild(s);
+  ['discount.js', 'options-admin.js'].forEach(src => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    document.body.appendChild(s);
+  });
 })();
