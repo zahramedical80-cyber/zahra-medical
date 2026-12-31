@@ -53,6 +53,8 @@
 
   // product popup: size / colour / carton picker, with the add button or − N + always visible at the bottom
   let repaint = null;
+  // what was last picked, so each colour (and size) keeps its own choice
+  const packMemo = new Map(), sizeMemo = new Map();
   const _op = openProduct;
   openProduct = function (id) {
     _op(id);
@@ -65,7 +67,15 @@
       return;
     }
     buyBox?.remove();
-    const v = { color: o.colors?.[0] ?? null, size: o.sizes?.[0]?.name ?? null, pack: null };
+    // the newest cart line of this product that matches, used when nothing is remembered yet
+    const inCart = test => [...cart].reverse().find(x => x.id === p.id && x.v && test(x.v))?.v;
+    const sizeKey = color => `${p.id}|${color}`, packKey = () => `${p.id}|${v.color}|${v.size}`;
+    const sizeFor = color => sizeMemo.get(sizeKey(color)) ?? inCart(c => c.color === color)?.size ?? o.sizes?.[0]?.name ?? null;
+    const packFor = () => packMemo.has(packKey()) ? packMemo.get(packKey()) : inCart(c => c.color === v.color && c.size === v.size)?.pack ?? null;
+    const last = inCart(() => true);
+    const v = { color: o.colors?.includes(last?.color) ? last.color : o.colors?.[0] ?? null, size: null, pack: null };
+    v.size = sizeFor(v.color);
+    v.pack = packFor();
     const group = (key, title, items) => items.length ? `<div><b>${title}</b><div class="op-row">${items.map(([val, text]) => `<button type="button" data-k="${key}" data-val="${esc(val)}">${esc(text)}</button>`).join('')}</div></div>` : '';
     const cartons = o.cartons?.length ? [['', 'دانە'], ...o.cartons.map(c => [c.qty, `کارتۆن (${c.qty} دانە)`])] : [];
     body.insertAdjacentHTML('beforeend', `<div class="op-pick">${group('size', 'قەبارە', (o.sizes || []).map(s => [s.name, s.name]))}${group('color', 'ڕەنگ', (o.colors || []).map(c => [c, c]))}${group('pack', 'جۆر', cartons)}</div>`);
@@ -73,6 +83,8 @@
     const pick = body.querySelector('.op-pick'), bar = sheet.querySelector('.zm-op'), price = body.querySelector(':scope > b');
     const line = () => cart.find(x => x.id === p.id && JSON.stringify(x.v) === JSON.stringify(v));
     repaint = () => {
+      sizeMemo.set(sizeKey(v.color), v.size);
+      packMemo.set(packKey(), v.pack);
       pick.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', String(v[b.dataset.k] ?? '') === b.dataset.val));
       const one = Number(o.sizes?.find(s => s.name === v.size)?.price ?? p.price);
       const box = v.pack && o.cartons.find(c => c.qty === v.pack);
@@ -87,7 +99,13 @@
     pick.addEventListener('click', e => {
       const b = e.target.closest('[data-k]');
       if (!b) return;
-      v[b.dataset.k] = b.dataset.k === 'pack' ? Number(b.dataset.val) || null : b.dataset.val;
+      const key = b.dataset.k;
+      if (key === 'pack') v.pack = Number(b.dataset.val) || null;
+      else {
+        v[key] = b.dataset.val;
+        if (key === 'color') v.size = sizeFor(v.color);
+        v.pack = packFor();
+      }
       repaint();
     });
     bar.addEventListener('click', e => {
