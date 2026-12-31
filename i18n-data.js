@@ -56,7 +56,10 @@
   openProduct = function (id) {
     _op(id);
     const p = products.find(x => x.id === id), o = p?.options, body = document.querySelector('.zm-body');
-    if (!o || !body || body.querySelector('.op-pick') || !(o.sizes?.length || o.colors?.length || o.cartons?.length)) return;
+    // the popup is reused: undo what an earlier product with options left behind
+    document.querySelectorAll('.has-op').forEach(el => el.classList.remove('has-op'));
+    document.querySelectorAll('.op-pick').forEach(el => el.remove());
+    if (!o || !body || !(o.sizes?.length || o.colors?.length || o.cartons?.length)) return;
     const v = { color: o.colors?.[0] ?? null, size: o.sizes?.[0]?.name ?? null, pack: null };
     const group = (key, title, items) => items.length ? `<div><b>${title}</b><div class="op-row">${items.map(([val, text]) => `<button type="button" data-k="${key}" data-val="${esc(val)}">${esc(text)}</button>`).join('')}</div></div>` : '';
     const cartons = o.cartons?.length ? [['', 'دانە'], ...o.cartons.map(c => [c.qty, `کارتۆن (${c.qty} دانە)`])] : [];
