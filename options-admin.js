@@ -3,11 +3,15 @@
   const split = s => s.split(/[,،]/).map(x => x.trim()).filter(Boolean);
   const join = (list, key) => (list || []).map(x => x.price ? `${x[key]}=${x.price}` : x[key]).join(', ');
   const pair = s => { const [a, b] = s.split('='); return [a.trim(), b ? num(b) || null : null]; };
-  const fields = (pre, o = {}) => [
-    ['size', 'قەبارە (بۆ نموونە: 10cm, 15cm)', join(o.sizes, 'name')],
-    ['color', 'ڕەنگ (بۆ نموونە: شین, سوور)', (o.colors || []).join(', ')],
-    ['box', 'کارتۆن، ژمارەی دانە (بۆ نموونە: 12, 28=27000)', join(o.cartons, 'qty')]
-  ].map(([k, title, value]) => `<label>${title}<input id="${pre}-${k}" value="${esc(value)}" style="${fieldCss}"></label>`).join('');
+  const values = (o = {}) => ({ size: join(o.sizes, 'name'), color: (o.colors || []).join(', '), box: join(o.cartons, 'qty') });
+  const fields = (pre, o) => {
+    const val = values(o);
+    return [
+      ['size', 'قەبارە (بۆ نموونە: 10cm, 15cm)'],
+      ['color', 'ڕەنگ (بۆ نموونە: شین, سوور)'],
+      ['box', 'کارتۆن، ژمارەی دانە (بۆ نموونە: 12, 28=27000)']
+    ].map(([k, title]) => `<label>${title}<input id="${pre}-${k}" value="${esc(val[k])}" style="${fieldCss}"></label>`).join('');
+  };
 
   // returns null when empty, false when the carton field is invalid
   function read(pre) {
@@ -33,7 +37,7 @@
     });
   };
 
-  // fields in the "add product" form
+  // the same fields in the product form, for both adding and editing
   const form = $('product-form');
   form.querySelector('[type=submit]').insertAdjacentHTML('beforebegin', fields('new'));
   let pending = null;
@@ -41,24 +45,32 @@
     if (e.target !== form) return;
     const options = read('new');
     if (options === false) { e.preventDefault(); e.stopPropagation(); return; }
-    pending = options && { options, name: form.elements.name.value.trim(), ids: new Set(prods.map(p => p.id)) };
+    const id = form.elements.id?.value;
+    if (id) pending = { id, options };
+    else pending = options && { options, name: form.elements.name.value.trim(), ids: new Set(prods.map(p => p.id)) };
   }, true);
   const _render = render;
   render = async function () {
     await _render();
     if (!pending) return;
-    const added = prods.find(p => !pending.ids.has(p.id) && p.name.trim() === pending.name);
-    if (!added) return;
+    const id = pending.id || prods.find(p => !pending.ids.has(p.id) && p.name.trim() === pending.name)?.id;
+    if (!id) return;
     const { options } = pending;
     pending = null;
     try {
-      await store(added.id, options);
+      await store(id, options);
       ['size', 'color', 'box'].forEach(k => { $('new-' + k).value = ''; });
       await _render();
     } catch (e) { alert('تایبەتمەندییەکان پاشەکەوت نەکران: ' + e.message); }
   };
 
   document.addEventListener('click', async e => {
+    // "edit" fills the form, so show the product's current options too
+    const edit = e.target.closest('[data-edit]');
+    if (edit) {
+      const val = values(prods.find(x => x.id === edit.dataset.edit)?.options || {});
+      Object.keys(val).forEach(k => { $('new-' + k).value = val[k]; });
+    }
     const open = e.target.closest('[data-op]');
     if (open) {
       const p = prods.find(x => x.id === open.dataset.op);
@@ -68,7 +80,7 @@
     if (e.target.closest('#op-save')) {
       const options = read('ed');
       if (options === false) return;
-      try { await store($('op-box').dataset.id, options); $('op-box').remove(); await render(); }
+      try { await store($('op-box').dataset.id, options); $('op-box').remove(); await render(); alert('پاشەکەوت کرا ✓'); }
       catch (err) { alert('پاشەکەوت نەکرا: ' + err.message); }
     }
   });
