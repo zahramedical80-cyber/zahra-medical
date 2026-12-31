@@ -1,14 +1,16 @@
-// Admin: optional product options (colour, size, carton), stored in products.options.
+// Admin: optional product options (colour, size, cartons), stored in products.options.
 (function () {
   TABS.push(['options', 'تایبەتمەندی']);
   const split = s => s.split(/[,،]/).map(x => x.trim()).filter(Boolean);
+  const join = (list, key) => (list || []).map(x => x.price ? `${x[key]}=${x.price}` : x[key]).join(', ');
+  // "name=price" -> [name, price or null]
+  const pair = s => { const [a, b] = s.split('='); return [a.trim(), b ? num(b) || null : null]; };
 
   function fill() {
     const o = prods.find(p => p.id === $('op-prod').value)?.options || {};
     $('op-colors').value = (o.colors || []).join(', ');
-    $('op-sizes').value = (o.sizes || []).map(s => s.price ? `${s.name}=${s.price}` : s.name).join(', ');
-    $('op-qty').value = o.carton?.qty || '';
-    $('op-price').value = o.carton?.price || '';
+    $('op-sizes').value = join(o.sizes, 'name');
+    $('op-cartons').value = join(o.cartons, 'qty');
   }
   function list() {
     const sel = $('op-prod');
@@ -27,8 +29,7 @@
     tabs.insertAdjacentHTML('afterend', `<section class="panel" data-tab="options" style="margin-bottom:18px;display:none"><h2>تایبەتمەندییەکانی بەرهەم</h2><div style="display:grid;gap:10px"><select id="op-prod" style="${fieldCss}"></select>
       ${field('op-colors', 'ڕەنگەکان (بۆ نموونە: سپی, رەش)')}
       ${field('op-sizes', 'قەبارەکان (بۆ نموونە: 10cm, 15cm=1500)')}
-      ${field('op-qty', 'ژمارەی دانە لە یەک کارتۆن')}
-      ${field('op-price', 'نرخی کارتۆن (بەتاڵ = دانە × ژمارە)')}
+      ${field('op-cartons', 'کارتۆن: ژمارەی دانە (بۆ نموونە: 12, 28=27000)')}
       <button class="btn btn-primary" id="op-save">پاشەکەوتکردن</button></div></section>`);
     list();
   }
@@ -40,10 +41,10 @@
     const id = $('op-prod').value;
     if (!id) { alert('بەرهەم هەڵبژێرە.'); return; }
     const colors = split($('op-colors').value);
-    const sizes = split($('op-sizes').value).map(s => { const [name, pr] = s.split('='); return { name: name.trim(), price: pr ? num(pr) || null : null }; });
-    const qty = num($('op-qty').value) || 0;
-    const carton = qty > 1 ? { qty, price: num($('op-price').value) || null } : null;
-    const options = colors.length || sizes.length || carton ? { colors, sizes, carton } : null;
+    const sizes = split($('op-sizes').value).map(s => { const [name, price] = pair(s); return { name, price }; });
+    const cartons = split($('op-cartons').value).map(s => { const [q, price] = pair(s); return { qty: num(q) || 0, price }; });
+    if (cartons.some(c => !(c.qty > 1))) { alert('ژمارەی دانەی کارتۆن بە ژمارە بنووسە، بۆ نموونە: 12, 28'); return; }
+    const options = colors.length || sizes.length || cartons.length ? { colors, sizes, cartons } : null;
     const { data, error } = await sb.from('products').update({ options }).eq('id', id).select('id');
     if (error || !data.length) { alert('پاشەکەوت نەکرا: ' + (error?.message || 'ڕێگەی گۆڕینت نییە')); return; }
     alert('پاشەکەوت کرا ✓');
