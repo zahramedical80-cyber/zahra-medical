@@ -47,6 +47,25 @@
     applyTr(); filter = 'all'; renderCategories(); renderProducts(); renderCart();
   });
 
+  // show a product's sizes and colours on its card and in its popup; tapping one opens the chooser
+  const chips = p => {
+    const list = [...(p?.options?.sizes || []).map(s => s.name), ...(p?.options?.colors || [])];
+    return list.length ? `<div class="zm-chips" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px">${list.map(t => `<button type="button" data-add="${p.id}" style="padding:6px 12px;border-radius:9px;border:1.5px solid #087c9c;background:#fff;color:#087c9c;font:inherit;font-size:13px;cursor:pointer">${esc(t)}</button>`).join('')}</div>` : '';
+  };
+  const _rp = renderProducts;
+  renderProducts = function () {
+    _rp();
+    document.querySelectorAll('#product-grid .product-card').forEach(card => {
+      card.querySelector('.product-bottom')?.insertAdjacentHTML('beforebegin', chips(products.find(p => p.id === card.dataset.pid)));
+    });
+  };
+  const _op = openProduct;
+  openProduct = function (id) {
+    _op(id);
+    const body = document.querySelector('.zm-body');
+    if (body && !body.querySelector('.zm-chips')) body.querySelector(':scope > b')?.insertAdjacentHTML('afterend', chips(products.find(p => p.id === id)));
+  };
+
   const opt = document.createElement('script');
   opt.src = 'options.js';
   document.body.appendChild(opt);
