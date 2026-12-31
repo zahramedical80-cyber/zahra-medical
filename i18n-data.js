@@ -14,7 +14,11 @@
 .product-grid.cols-4 .product-art{margin-bottom:0}
 .product-grid.cols-4 .product-card h3{padding:0 5px}
 .product-grid.cols-4 .product-bottom{padding:0 5px 6px}
-.zm-sheet img{aspect-ratio:1/1;object-fit:cover;max-height:none}`;
+.zm-sheet img{aspect-ratio:1/1;object-fit:cover;max-height:none}
+.zm-sheet.has-op [data-add],.zm-sheet.has-op [data-qty],.zm-sheet.has-op .buy{display:none}
+.op-row{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.op-row button{min-width:56px;padding:12px 18px;border-radius:12px;border:1.5px solid #dce8eb;background:#f3f8f9;color:#103b50;font:inherit;font-weight:800;cursor:pointer}
+.op-row button.on{background:#00366f;border-color:#00366f;color:#fff}`;
   document.head.appendChild(css);
 
   const norm = s => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -47,23 +51,34 @@
     applyTr(); filter = 'all'; renderCategories(); renderProducts(); renderCart();
   });
 
-  // show a product's sizes and colours on its card and in its popup; tapping one opens the chooser
-  const chips = p => {
-    const list = [...(p?.options?.sizes || []).map(s => s.name), ...(p?.options?.colors || [])];
-    return list.length ? `<div class="zm-chips" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px">${list.map(t => `<button type="button" data-add="${p.id}" style="padding:6px 12px;border-radius:9px;border:1.5px solid #087c9c;background:#fff;color:#087c9c;font:inherit;font-size:13px;cursor:pointer">${esc(t)}</button>`).join('')}</div>` : '';
-  };
-  const _rp = renderProducts;
-  renderProducts = function () {
-    _rp();
-    document.querySelectorAll('#product-grid .product-card').forEach(card => {
-      card.querySelector('.product-bottom')?.insertAdjacentHTML('beforebegin', chips(products.find(p => p.id === card.dataset.pid)));
-    });
-  };
+  // size / colour / carton picker inside the product popup
   const _op = openProduct;
   openProduct = function (id) {
     _op(id);
-    const body = document.querySelector('.zm-body');
-    if (body && !body.querySelector('.zm-chips')) body.querySelector(':scope > b')?.insertAdjacentHTML('afterend', chips(products.find(p => p.id === id)));
+    const p = products.find(x => x.id === id), o = p?.options, body = document.querySelector('.zm-body');
+    if (!o || !body || body.querySelector('.op-pick') || !(o.sizes?.length || o.colors?.length || o.cartons?.length)) return;
+    const v = { color: o.colors?.[0] ?? null, size: o.sizes?.[0]?.name ?? null, pack: null };
+    const group = (key, title, items) => items.length ? `<div><b>${title}</b><div class="op-row">${items.map(([val, text]) => `<button type="button" data-k="${key}" data-val="${esc(val)}">${esc(text)}</button>`).join('')}</div></div>` : '';
+    const cartons = o.cartons?.length ? [['', 'دانە'], ...o.cartons.map(c => [c.qty, `کارتۆن (${c.qty} دانە)`])] : [];
+    body.closest('.zm-sheet')?.classList.add('has-op');
+    body.insertAdjacentHTML('beforeend', `<div class="op-pick">${group('size', 'قەبارە', (o.sizes || []).map(s => [s.name, s.name]))}${group('color', 'ڕەنگ', (o.colors || []).map(c => [c, c]))}${group('pack', 'جۆر', cartons)}<button type="button" class="btn btn-primary full" id="op-add" ${p.stock < 1 ? 'disabled' : ''}>${p.stock < 1 ? 'تەواو بووە' : 'زیادبکە بۆ سەبەتەکە'}</button></div>`);
+    const pick = body.querySelector('.op-pick'), price = body.querySelector(':scope > b');
+    const paint = () => {
+      pick.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', String(v[b.dataset.k] ?? '') === b.dataset.val));
+      const one = Number(o.sizes?.find(s => s.name === v.size)?.price ?? p.price);
+      const box = v.pack && o.cartons.find(c => c.qty === v.pack);
+      const total = box ? Number(box.price ?? one * box.qty) : one;
+      if (price) price.innerHTML = (p.old_price != null && total === Number(p.price) ? `<s style="opacity:.55;font-size:.85em;margin-inline-end:6px">${money(p.old_price)}</s>` : '') + money(total);
+    };
+    pick.addEventListener('click', e => {
+      const b = e.target.closest('[data-k]');
+      if (b) { v[b.dataset.k] = b.dataset.k === 'pack' ? Number(b.dataset.val) || null : b.dataset.val; paint(); return; }
+      if (!e.target.closest('#op-add')) return;
+      const same = cart.find(x => x.id === p.id && JSON.stringify(x.v) === JSON.stringify(v));
+      same ? same.qty++ : cart.push({ id: p.id, qty: 1, v: { ...v } });
+      renderCart(); toast('بەرهەمەکە خرایە سەبەتە.');
+    });
+    paint();
   };
 
   const opt = document.createElement('script');
