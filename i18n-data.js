@@ -1,6 +1,6 @@
 // Category names in the chosen language + full-bleed product photos.
 // Product names and descriptions are shown exactly as the admin typed them (not translated).
-// The Badini / Arabic category names come from the `translations` table (admin tab "وەرگێړان").
+// The Badini / Arabic category names come from the `translations` table (admin tab "وەرگێڕان").
 (function () {
   const css = document.createElement('style');
   css.textContent = `
@@ -46,4 +46,8 @@
     if (!e.target.closest('.lang-menu [data-l]')) return;
     applyTr(); filter = 'all'; renderCategories(); renderProducts(); renderCart();
   });
+
+  const opt = document.createElement('script');
+  opt.src = 'options.js';
+  document.body.appendChild(opt);
 })();
